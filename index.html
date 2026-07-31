@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APEX RALLY — Stage Command</title>
+<link rel="stylesheet" href="style.css?v=14">
+</head>
+<body>
+
+<div id="grain"></div>
+
+<!-- ============ TITLE ============ -->
+<section class="screen active" id="screen-title">
+  <div class="title-wrap">
+    <div class="title-mark">
+      <div class="tm-line"></div>
+      <div class="tm-sub">STAGE COMMAND · RALLY SIMULATION</div>
+      <h1>APEX<span>RALLY</span></h1>
+      <p class="tm-blurb">
+        You are on the radio, not behind the wheel. Read the road book, gamble on the tyres,
+        call the pace — and watch the timing screen decide whether you were right.
+      </p>
+    </div>
+    <div class="title-actions">
+      <button class="btn big" id="btn-new">NEW RALLY</button>
+      <button class="btn ghost" id="btn-how">HOW IT WORKS</button>
+      <button class="btn ghost" id="btn-sound">SOUND: OFF</button>
+    </div>
+    <div class="title-foot">Two eras · eight rallies · 48 stages · procedurally-built roads · no career mode, just the stage</div>
+  </div>
+</section>
+
+<!-- ============ HOW IT WORKS ============ -->
+<section class="screen" id="screen-how">
+  <div class="sheet">
+    <h2 class="sheet-title">How it works</h2>
+    <div class="how-grid" id="how-body"></div>
+    <div class="row-end"><button class="btn" data-goto="title">BACK</button></div>
+  </div>
+</section>
+
+<!-- ============ RALLY SELECT ============ -->
+<section class="screen" id="screen-rally">
+  <div class="sheet wide">
+    <div class="sheet-head">
+      <h2 class="sheet-title">Choose your era and rally</h2>
+      <button class="btn ghost small" data-goto="title">BACK</button>
+    </div>
+    <div class="era-picker" id="era-picker"></div>
+    <div class="rally-grid" id="rally-grid"></div>
+  </div>
+</section>
+
+<!-- ============ CREW SELECT ============ -->
+<section class="screen" id="screen-crew">
+  <div class="sheet wide">
+    <div class="sheet-head">
+      <h2 class="sheet-title">Choose your crew</h2>
+      <button class="btn ghost small" data-goto="rally">BACK</button>
+    </div>
+    <div class="crew-layout">
+      <div class="crew-list" id="crew-list"></div>
+      <div class="crew-detail" id="crew-detail"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RALLY HUB ============ -->
+<section class="screen" id="screen-hub">
+  <div class="sheet wide">
+    <div class="hub-head" id="hub-head"></div>
+    <div class="hub-grid">
+      <div class="panel">
+        <div class="panel-title">Itinerary</div>
+        <div id="hub-stages" class="stage-list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Overall classification</div>
+        <div id="hub-standings" class="standings"></div>
+      </div>
+    </div>
+    <div class="hub-foot">
+      <div class="wire" id="hub-wire"></div>
+      <button class="btn big" id="btn-next"></button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SERVICE ============ -->
+<section class="screen" id="screen-service">
+  <div class="sheet wide">
+    <div class="sheet-head">
+      <h2 class="sheet-title">Service Park <span class="dim">— 45 minutes</span></h2>
+      <div class="svc-budget" id="svc-budget"></div>
+    </div>
+    <p class="lede">The mechanics have three quarters of an hour and a list longer than that.
+       Choose what gets fixed. Going over the allotted time is a ten-second penalty per minute.</p>
+    <div id="service-body" class="svc-grid"></div>
+    <div class="row-end"><button class="btn big" id="btn-svc-done">LEAVE SERVICE</button></div>
+  </div>
+</section>
+
+<!-- ============ PRE-STAGE ============ -->
+<section class="screen" id="screen-pre">
+  <div class="sheet wide">
+    <div class="pre-head" id="pre-head"></div>
+    <div class="pre-grid">
+      <div class="panel">
+        <div class="panel-title">Road book</div>
+        <div id="pre-road"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Tyres</div>
+        <div id="pre-tyres" class="tyre-grid"></div>
+        <div class="panel-title mt">Setup</div>
+        <div id="pre-setup"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Engineer's read</div>
+        <div id="pre-advice" class="advice"></div>
+        <div class="panel-title mt">Car condition</div>
+        <div id="pre-condition"></div>
+      </div>
+    </div>
+    <div class="row-end">
+      <button class="btn ghost" data-goto="hub">BACK TO HUB</button>
+      <button class="btn big" id="btn-start-stage">TO THE START LINE</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIVE STAGE ============ -->
+<section class="screen" id="screen-live">
+  <div class="live-grid">
+
+    <aside class="panel timing-panel">
+      <div class="panel-title">Live timing <span class="pt-note">virtual splits</span></div>
+      <div id="timing" class="timing"></div>
+      <div class="panel-title mt">Stage wire</div>
+      <div id="wire" class="wire live"></div>
+    </aside>
+
+    <main class="stage-main">
+      <div class="stage-top" id="stage-top"></div>
+      <div class="map-wrap">
+        <canvas id="onboard"></canvas>
+        <svg id="map" preserveAspectRatio="xMidYMid meet"></svg>
+        <svg id="minimap" class="minimap" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="notes-ladder" id="ladder"></div>
+        <div class="map-badge" id="map-badge"></div>
+        <div class="view-toggle">
+          <button id="btn-view-onboard" class="on">ONBOARD</button>
+          <button id="btn-view-map">TRACKER</button>
+        </div>
+        <div class="split-pop" id="split-pop"></div>
+        <div class="countdown" id="countdown"></div>
+      </div>
+      <div class="telemetry" id="telemetry"></div>
+      <div class="controls">
+        <div class="pace-block">
+          <div class="ctl-label">Pace instruction</div>
+          <div class="pace-btns" id="pace-btns"></div>
+        </div>
+        <div class="tactic-block">
+          <div class="ctl-label">Tactics</div>
+          <div class="tactic-btns" id="tactic-btns"></div>
+        </div>
+        <div class="speed-block">
+          <div class="ctl-label">Sim speed</div>
+          <div class="speed-btns" id="speed-btns"></div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="panel car-panel">
+      <div class="panel-title">Car</div>
+      <div id="car-state"></div>
+      <div class="panel-title mt">Crew</div>
+      <div id="crew-state"></div>
+      <div class="panel-title mt">Radio</div>
+      <div id="radio" class="radio"></div>
+    </aside>
+
+  </div>
+</section>
+
+<!-- ============ STAGE RESULT ============ -->
+<section class="screen" id="screen-result">
+  <div class="sheet wide">
+    <div class="res-head" id="res-head"></div>
+    <div class="res-grid">
+      <div class="panel">
+        <div class="panel-title">Stage result</div>
+        <div id="res-times" class="standings"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Your stage</div>
+        <div id="res-mine"></div>
+        <div class="panel-title mt">Speed trace</div>
+        <svg id="trace" viewBox="0 0 620 150" preserveAspectRatio="none"></svg>
+        <div class="panel-title mt">Moments</div>
+        <div id="res-moments" class="moments"></div>
+      </div>
+    </div>
+    <div class="row-end"><button class="btn big" id="btn-res-done">CONTINUE</button></div>
+  </div>
+</section>
+
+<!-- ============ FINAL ============ -->
+<section class="screen" id="screen-final">
+  <div class="sheet wide">
+    <div id="final-head"></div>
+    <div class="final-grid">
+      <div class="panel"><div class="panel-title">Final classification</div><div id="final-table" class="standings"></div></div>
+      <div class="panel"><div class="panel-title">Rally report</div><div id="final-report" class="report"></div></div>
+    </div>
+    <div class="row-end">
+      <button class="btn" id="btn-final-again">ANOTHER RALLY</button>
+      <button class="btn ghost" data-goto="title">MAIN MENU</button>
+    </div>
+  </div>
+</section>
+
+<script src="js/data.js?v=14"></script>
+<script src="js/stage.js?v=14"></script>
+<script src="js/sim.js?v=14"></script>
+<script src="js/event.js?v=14"></script>
+<script src="js/audio.js?v=14"></script>
+<script src="js/onboard.js?v=14"></script>
+<script src="js/app.js?v=14"></script>
+</body>
+</html>
