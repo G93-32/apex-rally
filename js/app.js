@@ -777,7 +777,9 @@ const APP = (() => {
       * (st.surf === 'tarmac' ? 0.4 : st.surf === 'snow' ? 1.15 : 1)
       * (r.cutting ? 1.25 : 1) * (0.6 + DATA.PACE[r.pace].risk * 0.25), 0, 1);
 
-    const eng = AUDIO.update(kph, tgt, st.surf, r.stopFor > 0 || r.finished, slip, S.rate);
+    const stopped = r.stopFor > 0 || r.finished || r.retired;
+    const eng = AUDIO.update(kph, tgt, st.surf, stopped, slip, S.rate,
+                             stopped ? 0.04 : r.throttle);
 
     /* physical events the car goes over or into */
     if (S._lastSeg === undefined) S._lastSeg = r.segIdx;

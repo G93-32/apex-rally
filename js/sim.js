@@ -30,7 +30,7 @@ const SIM = (() => {
       this.isPlayer = entry.isPlayer;
       this.stage   = stage;
 
-      this.dist = 0; this.speed = 0; this.time = 0;
+      this.dist = 0; this.speed = 0; this.time = 0; this.throttle = 0.5;
       this.finished = false; this.retired = false; this.retireReason = '';
       this.segIdx = -1; this.marker = 0;
       this.samples = new Float64Array(Math.floor(stage.length / MARKER) + 2).fill(-1);
@@ -411,8 +411,22 @@ const SIM = (() => {
             if (need >= seg.end - r.dist) tgt = tn;
           }
         }
+        const vBefore = r.speed;
         if (r.speed < tgt) r.speed = Math.min(tgt, r.speed + accel * DT);
         else r.speed = Math.max(tgt, r.speed - brake * DT);
+
+        // What the driver's right foot is actually doing, derived from the
+        // car's longitudinal acceleration. This drives the engine audio, so
+        // it has to be the real thing: hard on the throttle out of a corner,
+        // completely off it under braking, feathered in between.
+        const dv = (r.speed - vBefore) / DT;
+        // Holding a speed is not one throttle position: pinning 180 km/h down
+        // a straight is nearly flat out, holding a hairpin is a third of that.
+        const steady = 0.26 + 0.64 * Math.min(1, tgt / 48);
+        r.throttle = clamp(
+          dv > 0.4  ? Math.min(1, steady + 0.30) :
+          dv < -0.8 ? Math.max(0, 0.06 + dv * 0.035)
+                    : steady + dv * 0.22, 0, 1);
 
         const adv = r.speed * DT;
         r.dist += adv;

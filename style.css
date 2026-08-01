@@ -449,7 +449,162 @@ body{
   body{overflow:auto}
   .live-grid{grid-template-columns:1fr;height:auto}
   .timing-panel,.car-panel{max-height:340px}
-  .map-wrap{height:52vh}
+  /* flex:1 resolves to flex-basis:0%, which beats height on the main axis —
+     without this the stage view collapses to nothing once it stops being a
+     flex child of a fixed-height grid */
+  .map-wrap{flex:0 0 auto;height:52vh}
   .pre-grid,.hub-grid,.res-grid,.final-grid,.crew-layout,.how-grid{grid-template-columns:1fr}
   .controls{grid-template-columns:1fr}
+}
+
+/* ============================================================
+   PHONES
+   The stage view comes first, the timing tower moves below it,
+   and everything you tap is at least a finger wide.
+   ============================================================ */
+@media (max-width:760px){
+  html{-webkit-text-size-adjust:100%}
+  body{overscroll-behavior-y:contain}
+  button,.btn,.tyre,.crew-row,.rally-card,.era-card,.entry{touch-action:manipulation}
+  #grain{opacity:.10}
+
+  .screen{padding:12px}
+  .sheet{padding:4px 0 28px}
+  .sheet-title{font-size:21px;margin:8px 0}
+  .lede{font-size:13.5px}
+  .row-end{flex-direction:column-reverse;gap:10px}
+  .row-end .btn{width:100%}
+  .btn{padding:13px 18px}
+  .btn.big{padding:16px 22px;width:100%}
+  .btn.small{padding:12px 16px;min-height:44px}
+
+  /* menus */
+  .rally-grid{grid-template-columns:1fr;gap:12px}
+  .era-picker{grid-template-columns:1fr;gap:10px}
+  .era-card h3{font-size:19px}
+  .crew-list{max-height:none}
+  .crew-row{grid-template-columns:30px 1fr auto;padding:13px 12px}
+  .title-wrap h1{font-size:clamp(46px,17vw,84px)}
+  .tm-blurb{font-size:14px;line-height:1.6}
+  .title-actions{flex-direction:column;gap:10px}
+  .title-actions .btn{width:100%}
+  .title-foot{font-size:9.5px;letter-spacing:.12em}
+
+  /* live stage — order matters more than anything else here */
+  #screen-live{padding:10px}
+  .live-grid{gap:10px}
+  .stage-main{order:1}
+  .timing-panel{order:2;max-height:none}
+  .car-panel{order:3;max-height:none}
+
+  .map-wrap{height:44vh;min-height:230px}
+  .stage-top{padding:9px 12px;gap:10px}
+  .stg-name{font-size:15px}
+  .stg-chips{gap:12px}
+  .chip .cv{font-size:12.5px}
+
+  /* the notes ladder cannot eat the road on a narrow screen */
+  .notes-ladder{position:static;width:auto;padding:0;margin-top:8px;
+    height:auto;gap:4px;pointer-events:none}
+  .map-wrap .notes-ladder{position:absolute;right:8px;left:8px;bottom:8px;top:auto;
+    width:auto;margin:0}
+  .note{font-size:12px;padding:6px 9px}
+  .note.n0{font-size:14px}
+  .note.n2,.note.n3{display:none}
+
+  .view-toggle{top:8px;right:8px}
+  .view-toggle button{padding:15px 13px;font-size:10px;min-height:44px}
+  .minimap{width:120px;height:78px;left:8px;bottom:8px}
+
+  /* telemetry stacks rather than squashing to five columns */
+  .telemetry{grid-template-columns:auto auto 1fr;gap:12px;padding:9px 12px}
+  .spd b{font-size:30px;min-width:72px}
+  .gear{font-size:26px;width:34px}
+  .tele-k{display:none}
+  .telemetry .tele-k:first-of-type{display:block}
+
+  /* controls: full-width rows, finger-sized */
+  .controls{grid-template-columns:1fr;gap:12px;padding:12px}
+  .pace-btns{gap:4px}
+  .pace-btns button{padding:14px 2px;font-size:10.5px;min-height:48px}
+  .pace-btns button .kbd{display:none}
+  .tactic-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .tactic-btns button{padding:12px 6px;font-size:10px;min-height:48px}
+  .speed-btns{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+  .speed-btns button{padding:13px 2px;min-height:46px}
+
+  /* panels */
+  .timing{gap:3px}
+  .tm-row{grid-template-columns:20px 1fr 58px;padding:8px 8px}
+  .tm-row .n{font-size:13px}
+  .wire.live{max-height:150px}
+  .radio{max-height:190px}
+  .carsvg{height:120px}
+
+  /* pre-stage & results */
+  .pre-title,.hub-title{font-size:22px}
+  .pre-head,.hub-head,.res-head{gap:12px}
+  .seg-ctl{grid-auto-flow:row;gap:5px}
+  .seg-ctl button{padding:14px 12px;text-align:left;font-size:12.5px;min-height:46px}
+  .setup-desc{min-height:0}
+  .svc-item .btn.small{width:100%;padding:13px 14px;min-height:46px}
+  .rally-card,.era-card{padding:15px}
+  .tyre-grid{grid-template-columns:1fr 1fr}
+  .stage-row{grid-template-columns:26px 1fr 74px;gap:8px}
+  .stage-row .swin{display:none}
+  .st-row{grid-template-columns:22px 1fr 66px 56px;gap:7px;padding:9px 8px}
+  .st-row .n{font-size:12.5px}
+  .res-pos{font-size:42px}
+  .svc-grid{grid-template-columns:1fr}
+  .moments{max-height:none}
+  .roadprofile{height:150px}
+}
+
+/* very narrow phones */
+@media (max-width:380px){
+  .tactic-btns{grid-template-columns:repeat(2,1fr)}
+  .speed-btns{grid-template-columns:repeat(3,1fr)}
+  .st-row{grid-template-columns:20px 1fr 62px}
+  .st-row .g{display:none}
+}
+
+/* phone held sideways — the stage view wants the height back */
+@media (max-width:900px) and (orientation:landscape){
+  .map-wrap{height:76vh;min-height:200px}
+  .telemetry{grid-template-columns:auto auto 1fr auto}
+  .telemetry .tele-k{display:block}
+  .controls{grid-template-columns:1fr auto auto}
+  .rotate-hint{display:none!important}
+  .pace-btns button,.tactic-btns button,.speed-btns button{min-height:44px}
+  .view-toggle button{min-height:44px;padding:14px 12px}
+  .pace-btns button .kbd{display:none}
+  #screen-live{padding:8px}
+  .live-grid{gap:8px}
+  .stage-main{order:1}
+  .timing-panel{order:2;max-height:none}
+  .car-panel{order:3;max-height:none}
+}
+
+/* Anything driven by a finger rather than a cursor, at any width.
+   A phone in landscape is wider than the phone breakpoint, so tap
+   sizing cannot key off viewport width alone. */
+@media (pointer:coarse){
+  .btn{padding:14px 20px}
+  .pace-btns button,.tactic-btns button,.speed-btns button,
+  .view-toggle button,.seg-ctl button,.svc-item button{min-height:44px}
+  .pace-btns button .kbd{display:none}
+  .crew-row,.tyre,.rally-card,.era-card{min-height:52px}
+  /* hover previews never fire on touch, so never hide anything behind them */
+  .setup-desc{min-height:0}
+  .note{opacity:1}
+  .note.n1{opacity:.85}
+  .note.n2{opacity:.65}
+}
+
+/* shown in portrait on the live screen only */
+.rotate-hint{display:none}
+@media (max-width:760px) and (orientation:portrait){
+  .rotate-hint{display:flex;align-items:center;gap:8px;justify-content:center;
+    font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--dim2);
+    border:1px dashed var(--line);border-radius:3px;padding:7px 10px;text-transform:uppercase}
 }

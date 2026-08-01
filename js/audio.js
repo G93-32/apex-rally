@@ -201,7 +201,7 @@ function makeEngine(sr) {
       const maxUp = 11000 * inv, maxDn = 18000 * inv;
       const dr = st.rpmT - st.rpm;
       st.rpm += dr > 0 ? Math.min(dr * 0.0016 + maxUp * 0.02, maxUp) : Math.max(dr * 0.0016 - maxDn * 0.02, -maxDn);
-      st.thr += (st.thrT - st.thr) * 0.0050;
+      st.thr += (st.thrT - st.thr) * 0.0011;    /* ~20 ms, a real pedal */
       st.spd += (st.spdT - st.spd) * 0.0012;
       st.slip += (st.slipT - st.slip) * 0.0009;
 
@@ -675,7 +675,7 @@ registerProcessor('rally-engine', RallyEngineProcessor);
     post({ voice: voice });
   }
 
-  function update(speed, target, surface, stopped, slip, rate) {
+  function update(speed, target, surface, stopped, slip, rate, throttle) {
     let gear = 1;
     for (let i = 1; i < gearTops.length; i++) if (speed > gearTops[i] * 0.94) gear = i + 1;
     gear = Math.min(gear, 6);
@@ -687,8 +687,17 @@ registerProcessor('rally-engine', RallyEngineProcessor);
     let rpm = idle + (red - idle) * (0.32 + frac * 0.68);
     if (stopped || speed < 1.5) rpm = idle * (1 + Math.random() * 0.04);
 
-    let thr = stopped ? 0.05 : Math.max(0, Math.min(1, (target - speed) / 14 + 0.62));
-    if (!stopped && speed > target + 4) thr = 0.02;
+    /* The simulation tells us what the right foot is doing. Deriving it here
+       from (target - speed) looked reasonable but was nearly constant, since
+       the car tracks its target closely — which held the engine at one load
+       for a whole stage and meant the overrun never happened. */
+    let thr;
+    if (throttle !== undefined) thr = Math.max(0, Math.min(1, throttle));
+    else {
+      thr = stopped ? 0.05 : Math.max(0, Math.min(1, (target - speed) / 14 + 0.62));
+      if (!stopped && speed > target + 4) thr = 0.02;
+    }
+    if (stopped) thr = 0.04;
 
     if (on && ready) {
       if (gear > prevGear) post({ bang: 'shift', amt: 1 });
