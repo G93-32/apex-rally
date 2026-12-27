@@ -1,5 +1,5 @@
 // realism.js - twelve switchable realism techniques for a three.js WebGLRenderer scene.
-// Tested with three r188. No textures or models needed: every pattern is generated in code.
+// Tested with three r188 (basic scene also on r170). No textures or models needed: every pattern is generated in code.
 //
 //   import { createRealism } from './realism.js';
 //   const fx = createRealism({ renderer, scene, camera, sun, preset: 'golden' });
@@ -490,12 +490,16 @@ export function createRealism(opts) {
     sun.target.position.copy(r); sun.position.copy(r).addScaledVector(sunDir, sunDist); sun.target.updateMatrixWorld();
   }
 
-  let slow = 0, scale = 1, warm = 0;
+  let slow = 0, scale = 1, warm = 0, before = 0, settled = false;
   function autoScale(dt) {
-    if (opts.autoScale === false || dt <= 0) return;
+    if (opts.autoScale === false || settled || dt <= 0) return;
     if (++warm < 40) return;                       // ignore start-up, when shaders compile
-    slow += (dt - slow) * 0.05;
-    if (slow > 1 / 36 && scale > 0.5) { scale *= 0.84; warm = 0; slow = 0; renderer.setPixelRatio(maxPR * scale); resize(); }
+    slow += (dt - slow) * (slow ? 0.05 : 1);
+    if (warm < 100) return;
+    const apply = s => { scale = s; renderer.setPixelRatio(maxPR * s); resize(); };
+    // fewer pixels only help when pixels are the problem. If the last step gained nothing, undo it and stop.
+    if (before && slow > before * 0.94) { apply(scale / 0.84); settled = true; return; }
+    if (slow > 1 / 36 && scale > 0.6) { before = slow; warm = 0; slow = 0; apply(scale * 0.84); } else before = 0;
   }
 
   function render(dt = 1 / 60) {

@@ -1,7 +1,7 @@
 // nature.js - trees, rocks, grass and bushes built in code, ready for InstancedMesh.
 // Every function returns a BufferGeometry with vertex colours. Pair it with the matching material from materials().
 import * as THREE from 'three';
-import { noise2 } from './realism.js';
+import { noise2 } from './realism.js?v=18';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -33,15 +33,15 @@ class Builder {
 }
 const shade = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
 
-/** Spruce or fir, 1 unit = 1 metre. detail 'high' is about 3000 triangles, 'low' about 125. snow 0..1. */
+/** Spruce or fir, 1 unit = 1 metre. detail 'high' is about 3000 triangles, 'low' about 125, 'far' about 40. snow 0..1. */
 export function conifer({ seed = 1, height = 12, radius = 2.4, leaf = 0x2c4a26, bark = 0x4a3626, snow = 0, detail = 'high' } = {}) {
   const r = rng(seed), b = new Builder(), barkC = shade(bark, 0.7), white = new THREE.Color(0xe8eef4);
   b.tube(V(0, -0.4, 0), V(0, height * 0.94, 0), height * 0.017, 0.02, detail === 'high' ? 7 : 4, barkC);
   b.leafy = b.pass = 1 - snow * 0.8;
-  if (detail === 'low') {
-    const L = 11;
+  if (detail !== 'high') {
+    const far = detail === 'far', L = far ? 5 : 11;
     for (let k = 0; k < L; k++) {
-      const t = k / L, y0 = height * (0.07 + 0.86 * t), y1 = y0 + height * 0.19, R = radius * Math.pow(1 - t, 0.85) + 0.15, top = V(0, Math.min(y1, height), 0), S = 11;
+      const t = k / L, y0 = height * (0.07 + 0.86 * t), y1 = y0 + height * (far ? 0.30 : 0.19), R = radius * Math.pow(1 - t, 0.85) + 0.15, top = V(0, Math.min(y1, height), 0), S = far ? 6 : 11;
       const rim = [...Array(S)].map((_, i) => { const a = (i + k * 0.4) / S * Math.PI * 2, q = R * (i % 2 ? 0.48 : 1.10) * (0.72 + r() * 0.5); return V(Math.cos(a) * q, y0 - (i % 2 ? -height * 0.015 : height * (0.01 + r() * 0.03)), Math.sin(a) * q); });
       for (let i = 0; i < S; i++) {
         const p = rim[i], q = rim[(i + 1) % S], c = shade(leaf, 0.62 + r() * 0.35 + t * 0.15).lerp(white, snow * 0.62), inner = shade(leaf, 0.38).lerp(white, snow * 0.4);
@@ -71,13 +71,13 @@ export function conifer({ seed = 1, height = 12, radius = 2.4, leaf = 0x2c4a26, 
 
 /** Broadleaf tree, birch, bush or flat-topped acacia: change shape with spread, flat and trunk. */
 export function broadleaf({ seed = 1, height = 8, spread = 3, flat = 0.8, trunk = 0.45, leaf = 0x55702c, bark = 0x5a4634, clusters = 14, leaves = 42, leafSize = 0.34, detail = 'high' } = {}) {
-  const r = rng(seed), b = new Builder(), barkC = shade(bark, 1), hi = detail === 'high', fork = V((r() - 0.5) * 0.6, height * trunk, (r() - 0.5) * 0.6), cy = height - spread * flat * 0.55;
+  const r = rng(seed), b = new Builder(), barkC = shade(bark, 1), hi = detail === 'high', far = detail === 'far', fork = V((r() - 0.5) * 0.6, height * trunk, (r() - 0.5) * 0.6), cy = height - spread * flat * 0.55;
   const r0 = height * 0.016 + 0.05, r1 = r0 * 0.62, top = V(fork.x * 0.6, Math.max(fork.y, cy), fork.z * 0.6), tall = top.y - fork.y > spread * 0.3;
   if (trunk > 0) { b.tube(V(0, -0.4, 0), fork, r0, r1, hi ? 8 : 4, barkC); if (tall) b.tube(fork, top, r1, 0.025, hi ? 6 : 3, barkC); }
-  const n = hi ? clusters : Math.ceil(clusters * 0.6), per = hi ? leaves : Math.ceil(leaves / 7), size = hi ? leafSize : leafSize * 2.5, centre = V(0, cy, 0);
+  const n = hi ? clusters : Math.ceil(clusters * (far ? 0.45 : 0.6)), per = hi ? leaves : Math.ceil(leaves / (far ? 14 : 7)), size = hi ? leafSize : leafSize * (far ? 3.8 : 2.5), centre = V(0, cy, 0);
   for (let k = 0; k < n; k++) {
     const a = k * 2.399963 + r() * 0.5, q = Math.sqrt((k + 0.5) / n), up = (r() - 0.35) * flat, c = V(Math.cos(a) * spread * q * 0.82, cy + up * spread * (1 - q * 0.45), Math.sin(a) * spread * q * 0.82);
-    if (trunk > 0 && (hi || k % 2 === 0)) { const from = tall ? fork.clone().lerp(top, Math.max(0, Math.min(0.92, (c.y - Math.hypot(c.x, c.z) * 0.8 - fork.y) / (top.y - fork.y)))) : fork; b.tube(from, c, r1 * (tall ? 0.34 : 0.55), 0.01, hi ? 5 : 3, barkC); }
+    if (trunk > 0 && !far && (hi || k % 2 === 0)) { const from = tall ? fork.clone().lerp(top, Math.max(0, Math.min(0.92, (c.y - Math.hypot(c.x, c.z) * 0.8 - fork.y) / (top.y - fork.y)))) : fork; b.tube(from, c, r1 * (tall ? 0.34 : 0.55), 0.01, hi ? 5 : 3, barkC); }
     const R = spread * (0.34 + r() * 0.16), tone = 0.72 + r() * 0.5;
     for (let i = 0; i < per; i++) {
       const th = r() * 6.2832, z = r() * 2 - 1, rr = Math.cbrt(0.35 + r() * 0.65), d = V(Math.sqrt(1 - z * z) * Math.cos(th), z * (0.35 + flat * 0.45), Math.sqrt(1 - z * z) * Math.sin(th));

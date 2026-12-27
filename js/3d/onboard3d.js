@@ -6,9 +6,9 @@
    canvas view in onboard.js carries on as before.
    ============================================================ */
 import * as THREE from 'three';
-import { createRealism, fbm2, noise2, NO_REFLECT } from './realism.js';
-import { conifer, broadleaf, rock, grassTuft, materials, rng } from './nature.js';
-import { buildCar } from './car.js';
+import { createRealism, fbm2, noise2, NO_REFLECT } from './realism.js?v=18';
+import { conifer, broadleaf, rock, grassTuft, materials, rng } from './nature.js?v=18';
+import { buildCar } from './car.js?v=18';
 
 const V3 = THREE.Vector3, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, smooth = THREE.MathUtils.smoothstep;
 const STEP = 2, TILE = 96, VIEW = 470, CHUNK = 48, AHEAD = 430, BEHIND = 60;
@@ -108,9 +108,9 @@ function createView(canvas, stage, rally, player, weather, quality) {
     scrub: (s, d) => broadleaf({ seed: s, height: 1.7, spread: 1.25, flat: 0.75, trunk: 0.1, leaf: L.leaf, bark: 0x5b4a38, clusters: 9, leaves: 40, leafSize: 0.15, detail: d }),
     bare: (s, d) => broadleaf({ seed: s, height: 9, spread: 2.4, flat: 1.3, trunk: 0.4, leaf: snowy ? 0xb9c3cb : 0x7c6f5c, bark: 0x5d5148, clusters: 16, leaves: 9, leafSize: 0.2, detail: d }),
   };
-  const VAR = 3, plants = L.trees.map(([name, share]) => ({ name, share, high: [], low: [] })), CAP = 2600;
+  const VAR = 3, plants = L.trees.map(([name, share]) => ({ name, share, high: [], low: [], far: [] })), CAP = 1400;
   const inst = (geo, mat, cap, shadow, layer) => { const m = new THREE.InstancedMesh(geo, mat, cap); m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (layer) m.layers.set(layer); scene.add(m); return m; };
-  for (const p of plants) for (let v = 0; v < VAR; v++) { const s = v + 1 + (p.name.length * 3); p.high.push(inst(kinds[p.name](s, 'high'), nat.leaf, 220, true)); p.low.push(inst(kinds[p.name](s, 'low'), nat.leaf, CAP, false)); }
+  for (const p of plants) for (let v = 0; v < VAR; v++) { const s = v + 1 + (p.name.length * 3); p.high.push(inst(kinds[p.name](s, 'high'), nat.leaf, 220, true)); p.low.push(inst(kinds[p.name](s, 'low'), nat.leaf, 700, quality !== 'low')); p.far.push(inst(kinds[p.name](s, 'far'), nat.leaf, CAP, false)); }
   const rockI = [1, 2, 3].map(s => inst(rock({ seed: s, color: L.rock }), nat.rock, 700, true));
   const stoneI = tarmac || snowy ? null : inst(rock({ seed: 5, color: col(L.road).lerp(col(L.rock), 0.5).multiplyScalar(1.05).getHex(), detail: 1 }), nat.rock, 1500, true, NO_REFLECT);
   const grassI = L.grass ? [1, 2, 3].map(s => inst(grassTuft({ seed: s, base: L.grass[0], tip: L.grass[1], height: rally.id === 'safari' ? 0.62 : 0.44, blades: 7, spread: 0.34 }), nat.grass, 9000, false, NO_REFLECT)) : [];
@@ -166,16 +166,20 @@ function createView(canvas, stage, rally, player, weather, quality) {
       dirty = true;
     }
   }
-  let dirty = true; const lastFill = new V3(1e9, 0, 0);
+  let dirty = true; const lastFill = new V3(1e9, 0, 0), lastDir = new V3(), dir = new V3(), HIGH = { low: 32, medium: 46, high: 64 }[quality] ** 2, LOW = { low: 95, medium: 130, high: 190 }[quality] ** 2;
+  const upload = m => { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; };   // send only what is drawn
   function fillPlants(cx, cz) {
-    if (!dirty && Math.hypot(cx - lastFill.x, cz - lastFill.z) < 10) return; dirty = false; lastFill.set(cx, 0, cz);
-    for (const p of plants) for (let v = 0; v < VAR; v++) p.high[v].count = p.low[v].count = 0; rockI.forEach(m => { m.count = 0; });
+    camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
+    if (Math.hypot(cx - lastFill.x, cz - lastFill.z) < 10 && dir.dot(lastDir) > 0.995 && !(dirty && queue.length === 0)) return; dirty = false; lastFill.set(cx, 0, cz); lastDir.copy(dir);
+    // skip plants outside the view, with room for turning. Close ones stay, because their shadows can fall into view.
+    const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + 0.20, lim = Math.cos(Math.min(half, 1.5)), seen = (dx, dz, d2) => d2 < 1100 || dx * dir.x + dz * dir.z > lim * Math.sqrt(d2);
+    for (const p of plants) for (let v = 0; v < VAR; v++) p.high[v].count = p.low[v].count = p.far[v].count = 0; rockI.forEach(m => { m.count = 0; });
     const put = (m, x, y, z, s, rot, tilt, sy = s) => { if (m.count >= m.instanceMatrix.count) return; m.setMatrixAt(m.count++, M4.compose(P.set(x, y, z), qt.setFromEuler(E.set(tilt, rot, tilt * 0.6)), S.set(s, sy, s))); };
     for (const t of tiles.values()) {
-      for (const [x, y, z, s, rot, k, v] of t.trees) { const p = plants[k], hi = (x - cx) ** 2 + (z - cz) ** 2 < 4900, m = hi && p.high[v].count < 220 ? p.high[v] : p.low[v]; put(m, x, y, z, s, rot, 0.02); }
-      for (const [x, y, z, s, rot, v] of t.rocks) if ((x - cx) ** 2 + (z - cz) ** 2 < 44000) put(rockI[v], x, y, z, s, rot, s * 0.4);
+      for (const [x, y, z, s, rot, k, v] of t.trees) { const dx = x - cx, dz = z - cz, d2 = dx * dx + dz * dz; if (!seen(dx, dz, d2)) continue; const p = plants[k], m = d2 < HIGH && p.high[v].count < 220 ? p.high[v] : d2 < LOW && p.low[v].count < 700 ? p.low[v] : p.far[v]; put(m, x, y, z, s, rot, 0.02); }
+      for (const [x, y, z, s, rot, v] of t.rocks) if ((x - cx) ** 2 + (z - cz) ** 2 < 30000 && seen(x - cx, z - cz, (x - cx) ** 2 + (z - cz) ** 2)) put(rockI[v], x, y, z, s, rot, s * 0.4);
     }
-    for (const p of plants) for (const m of [...p.high, ...p.low]) m.instanceMatrix.needsUpdate = true; rockI.forEach(m => { m.instanceMatrix.needsUpdate = true; });
+    for (const p of plants) for (const m of [...p.high, ...p.low, ...p.far]) upload(m); rockI.forEach(upload);
   }
 
   /* ---------- road chunks, with grass and barriers beside them ---------- */
@@ -221,7 +225,7 @@ function createView(canvas, stage, rally, player, weather, quality) {
     for (const [k, c] of chunks) if (k < a || k > b) { scene.remove(c.obj); c.obj.traverse(o => { if (o.geometry && o.geometry !== postG) o.geometry.dispose(); }); chunks.delete(k); }
     for (let k = a; k <= b && made < max; k++) if (!chunks.has(k)) { chunks.set(k, buildChunk(k)); made++; }
     const g0 = Math.max(a, Math.floor((d - 18) / CHUNK)), g1 = Math.min(b, g0 + 4), key = g0 + ':' + g1 + ':' + [...Array(g1 - g0 + 1)].map((_, i) => +chunks.has(g0 + i)).join('');
-    if (key !== grassKey) { grassKey = key; [...grassI, stoneI].forEach((m, v) => { if (!m) return; let n = 0; for (let k = g0; k <= g1; k++) { const s = m === stoneI ? chunks.get(k)?.stones : chunks.get(k)?.grass[v]; if (!s) continue; const take = Math.min(s.length, (m.instanceMatrix.count - n) * 16); m.instanceMatrix.array.set(take === s.length ? s : s.subarray(0, take), n * 16); n += take / 16; } m.count = n; m.instanceMatrix.needsUpdate = true; }); }
+    if (key !== grassKey) { grassKey = key; [...grassI, stoneI].forEach((m, v) => { if (!m) return; let n = 0; for (let k = g0; k <= g1; k++) { const s = m === stoneI ? chunks.get(k)?.stones : chunks.get(k)?.grass[v]; if (!s) continue; const take = Math.min(s.length, (m.instanceMatrix.count - n) * 16); m.instanceMatrix.array.set(take === s.length ? s : s.subarray(0, take), n * 16); n += take / 16; } m.count = n; upload(m); }); }
   }
 
   /* ---------- horizon ridge, water ---------- */
@@ -287,7 +291,7 @@ function createView(canvas, stage, rally, player, weather, quality) {
   }
   let first = true;
   function draw(sim, r, dt, cam) {
-    const jump = update(sim, r, dt, cam) || first; first = false; updateTiles(camera.position.x, camera.position.z, jump ? 1e9 : 5); updateRoad(state.last, jump ? 99 : 2); fillPlants(camera.position.x, camera.position.z); fx.render(Math.max(dt, 1 / 240));
+    const jump = update(sim, r, dt, cam) || first; first = false; updateTiles(camera.position.x, camera.position.z, jump ? 1e9 : 3); updateRoad(state.last, jump ? 99 : 2); fillPlants(camera.position.x, camera.position.z); fx.render(Math.max(dt, 1 / 240));
   }
   function resize() { const w = Math.max(320, canvas.clientWidth), h = Math.max(200, canvas.clientHeight); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); fx.resize(); }
   function dispose() { fx.dispose(); scene.traverse(o => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m?.map?.dispose(); m?.dispose?.(); }); }); renderer.dispose(); renderer.forceContextLoss(); }
