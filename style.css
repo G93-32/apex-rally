@@ -260,7 +260,10 @@ body{
   background:radial-gradient(1000px 600px at 50% 40%,rgba(28,42,54,.55),rgba(6,10,14,.95));overflow:hidden}
 #map{width:100%;height:100%;display:block}
 #onboard{position:absolute;inset:0;width:100%;height:100%;display:none}
+#onboard3d{position:absolute;inset:0;width:100%;height:100%;display:none}
+.map-wrap.onboard #onboard3d{display:block}
 .map-wrap.onboard #onboard{display:block}
+.map-wrap:not(.onboard) .view-toggle .v3{display:none!important}
 .map-wrap.onboard #map{display:none}
 .minimap{display:none;position:absolute;left:12px;bottom:12px;width:190px;height:120px;
   background:rgba(6,10,14,.72);border:1px solid var(--line);border-radius:3px}

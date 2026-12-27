@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#06090d">
 <meta name="description" content="A rally stage simulator: two eras of the WRC, procedurally generated stages, and an engine modelled from physics rather than recorded.">
 <title>APEX RALLY — Stage Command</title>
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 
@@ -225,6 +225,9 @@
   </div>
 </section>
 
+<script type="importmap">
+{ "imports": { "three": "./js/3d/vendor/three.module.js", "three/addons/": "./js/3d/vendor/" } }
+</script>
 <script src="js/data.js?v=16"></script>
 <script src="js/stage.js?v=16"></script>
 <script src="js/sim.js?v=16"></script>
@@ -232,5 +235,7 @@
 <script src="js/audio.js?v=16"></script>
 <script src="js/onboard.js?v=16"></script>
 <script src="js/app.js?v=16"></script>
+<!-- 3D stage view. Without modules or WebGL 2 the classic canvas view stays in charge. -->
+<script type="module" src="js/3d/onboard3d.js?v=17"></script>
 </body>
 </html>
